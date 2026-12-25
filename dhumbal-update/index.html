@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dhumbal</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:15px system-ui,sans-serif}
+#app{max-width:900px;margin:auto;padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;min-height:44px;border-radius:10px;border:2px solid #111;background:#fff;color:#111;padding:0 12px;margin:3px}
+button:disabled{opacity:1;cursor:default}.dim{opacity:.3}
+.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.seat{border:2px solid #ccc;border-radius:14px;padding:6px;min-height:84px}.seat.turn{border-color:#111;background:#111;color:#fff}
+.av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px solid currentColor;font-weight:700}
+.mini{display:inline-block;width:14px;height:22px;margin-left:-4px;border:1px solid #fff;border-radius:3px}
+.mini,.back{background:repeating-linear-gradient(45deg,#111 0 3px,#555 3px 6px)}
+.mid{display:flex;justify-content:center;align-items:center;gap:14px;min-height:150px;margin:10px 0;border-block:2px solid #111}
+.card{width:58px;height:86px;padding:2px 4px;margin:2px;border:1px solid #111;border-radius:7px;position:relative;font-weight:700;font-size:18px;box-shadow:0 2px 4px #0004;vertical-align:middle}
+.card b{position:absolute;top:4px;left:5px;line-height:1}.card i{position:absolute;right:6px;bottom:4px;font-style:normal;font-size:34px}
+.red{color:#c8102e}.sel{transform:translateY(-14px);border:3px solid #111}
+.back{color:#fff;border:3px solid #fff;outline:1px solid #111}.ring{outline:3px dashed #111;outline-offset:3px}
+.log{font-size:13px;min-height:80px}.log div{border-left:3px solid #111;padding-left:8px;margin:3px 0}
+.hand{display:flex;justify-content:center;padding-top:16px}.c{text-align:center}
+.jh{font:700 22px Georgia,serif;min-width:150px}#msg{min-height:22px;text-align:center;font-weight:700}
+</style></head><body><main id="app"></main><div id="msg" role="status"></div>
+<script src="/socket.io/socket.io.js"></script><script src="client.js"></script></body></html>
