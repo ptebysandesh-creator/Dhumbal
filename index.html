@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dhumbal</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1d2b53"><style>
+*{box-sizing:border-box}body{margin:0;background:#1d2b53;color:#fff;font:16px system-ui,sans-serif}
+#app{max-width:640px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;min-height:48px;border-radius:10px;border:0;padding:0 14px;margin:4px}
+button{background:#ffc43d;color:#1d2b53;font-weight:700}button:disabled{opacity:.35}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid #fff3}
+.turn{background:#c8102e}.table{display:flex;justify-content:center;gap:24px;padding:20px;text-align:center}
+.card{width:60px;height:88px;margin:3px;padding:0;background:#fff;color:#111;font-size:22px;border:3px solid #fff}
+.red{color:#c8102e}.sel{transform:translateY(-10px);border-color:#ffc43d}.back{background:#c8102e;color:#fff}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;padding-top:12px}.mid{text-align:center}#msg{min-height:24px;color:#ffc43d;text-align:center}
+</style></head><body><main id="app"></main><div id="msg" role="status"></div>
+<script src="/socket.io/socket.io.js"></script><script src="client.js"></script></body></html>
