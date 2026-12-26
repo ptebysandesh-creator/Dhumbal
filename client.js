@@ -84,7 +84,7 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 5</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 6</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -94,7 +94,7 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v5`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v6`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const seats = [0,1,2,3,4].map(k => {
@@ -208,14 +208,12 @@ function animateMove(l, before, deck, open) {
     });
   }
 }
-// every time you enter a room: show the message for 5 seconds, then start
+// when the host starts the game: everyone sees the message for 5 seconds, then cards are dealt
 io_.on('state', n => {
   if (dealing) return void (waiting = n);
-  const entering = !S;
-  update(n);
-  if (!entering) return;
-  showSplash(); dealing = true;
-  setTimeout(() => { dealing = false; const w = waiting; waiting = null; if (w) update(w); }, 5000);
+  if (!(S && !S.game && n.game)) return update(n);
+  showSplash(); dealing = true; waiting = n;
+  setTimeout(() => { dealing = false; const w = waiting; waiting = null; update(w); }, 5000);
 });
 function update(n) {
   const l = n.log[n.log.length - 1], wasMine = S?.game?.turn === S?.me, fresh = S && l && l.id !== lastLog;
