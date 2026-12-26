@@ -3,6 +3,7 @@ let myName = '', S = null, sel = new Set(), screen = 'home', lastLog = null, mut
 const store = { get() { try { return JSON.parse(localStorage.dhumbal || 'null'); } catch { return null; } },
   set(v) { try { localStorage.dhumbal = JSON.stringify(v); } catch {} } };
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const AVATARS = ['🦁', '🐯', '🐼', '🦊', '🐵', '🐸'];
 const short = n => n.replace(/ \((easy|medium|hard)\)$/, '');
 const link = new URLSearchParams(location.search).get('room') || '';
 let splash = false;
@@ -85,25 +86,25 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 8</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 9</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
         <select id="level"><option>easy</option><option selected>medium</option><option>hard</option></select></p>${btn('Start game', 'solo', 'jh')}<p>${btn('Back', 'go:home')}</p>`
       : `<h2>Private Room</h2><p>One player creates a room. Friends join with its code.</p>${name}<p>${btn('Create room', 'create', 'jh')}</p>
-        <input id="code" placeholder="Team code" maxlength="5" value="${esc(link)}">${btn('Join room', 'join')}<p>${btn('Back', 'go:home')}</p>`) + '</div>';
+        <input id="code" placeholder="Team code" maxlength="3" inputmode="numeric" value="${esc(link)}">${btn('Join room', 'join')}<p>${btn('Back', 'go:home')}</p>`) + '</div>';
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v8`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v9`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const seats = [0,1,2,3,4].map(k => {
     const i = others[k];
     if (i === undefined) return `<div class="seat">${!g && host ? btn('Add bot', 'addBot') : 'Empty<br>seat'}</div>`;
     const p = players[i];
-    return `<div data-n="${esc(p.name)}" class="seat ${g && !g.result && g.turn === i ? 'turn' : ''}"><span class="av">${esc(p.name[0])}</span><br>${esc(short(p.name))}${p.online ? '' : ' (away)'}<br>
-      ${g ? '<span class="mini"></span>'.repeat(p.cards) + ' ' : ''}${p.score} pts${!g && host && p.bot ? btn('Remove', 'removeBot:' + i) : ''}</div>`;
+    return `<div data-n="${esc(p.name)}" class="seat ${g && !g.result && g.turn === i ? 'turn' : ''}"><span class="av">${AVATARS[i]}</span><br>${esc(short(p.name))}${p.online ? '' : ' (away)'}<br>
+      ${g ? '<span class="mini"></span>'.repeat(p.cards) + ' ' : ''}${!g && host && p.bot ? btn('Remove', 'removeBot:' + i) : ''}</div>`;
   }).join('');
   if (!g) {
     app.innerHTML = `${top}<div class="seats">${seats}</div><div class="c"><h2>${esc(players[me].name)}, team code ${S.code}</h2>${btn('Copy invite link', 'copy')}
@@ -125,10 +126,10 @@ function render() {
   app.innerHTML = `<div class="game"><div>${top}</div><div class="seats">${seats}</div>
     <div class="table"><div class="log"><h4>MOVES</h4>${S.log.map(l => `<div><b>${esc(short(l.who))}</b> ${esc(l.text)}</div>`).join('')}</div>
     <div class="mid">${card(g.top, 'data-a="pile"', picking || (mine && sel.size) ? 'ring' : '')}${g.pending.map(c => card(c)).join('')}</div>
-    <div class="side"><button class="card back ${picking || (mine && sel.size) ? 'ring' : ''}" data-a="deck" aria-label="Deck">${g.deck}</button></div></div>
+    <div class="side"><button class="card back ${picking || (mine && sel.size) ? 'ring' : ''}" data-a="deck" aria-label="Deck"></button></div></div>
     <h3 class="c">${mine ? 'Your turn' : esc(short(players[g.turn].name)) + '’s turn'}</h3>
     <div class="hand">${hand.map(c => card(c, `data-c="${c}"`)).join('')}</div>
-    <div class="bar"><span>${esc(players[me].name)}<br>Hand value ${points}, score ${players[me].score}</span>${btn('Jhyaap', 'show', 'jh ' + (mine && !picking && points <= 5 ? '' : 'dim'))}</div></div>`;
+    <div class="bar"><span><span class="av">${AVATARS[me]}</span> ${esc(players[me].name)}<br>Hand value ${points}</span>${btn('Jhyaap', 'show', 'jh ' + (mine && !picking && points <= 5 ? '' : 'dim'))}</div></div>`;
 }
 app.onclick = e => {
   ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
@@ -233,7 +234,7 @@ function animateMove(l, before, deck, open) {
 // when the host starts the game: everyone sees the message for 5 seconds, then cards are dealt
 io_.on('state', n => {
   if (dealing) return void (waiting = n);
-  if (!(S && !S.game && n.game)) return update(n);
+  if (!(S && !S.game && n.game && n.players.filter(p => !p.bot).length > 1)) return update(n); // bot games skip the message
   showSplash(); dealing = true; waiting = n;
   setTimeout(() => { dealing = false; const w = waiting; waiting = null; update(w); }, 5000);
 });
@@ -244,7 +245,6 @@ function update(n) {
   const deck = rect('[data-a="deck"]'), open = rect('[data-a="pile"]');
   if (fresh) play(l.sound);
   lastLog = l?.id;
-  if (S && !wasMine && n.game?.turn === n.me) setTimeout(() => play('turn'), 300);
   const newRound = n.game && !n.game.result && S?.game?.round !== n.game.round && S;
   S = n; sel = new Set([...sel].filter(c => n.game?.hand.includes(c)));
   store.set({ code: n.code, token: n.token }); render();

@@ -6,8 +6,7 @@ const { botAction } = require('./bots');
 const app = express(), server = http.createServer(app), io = new Server(server);
 app.use(express.static(__dirname));
 const rooms = new Map();
-const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const newCode = () => { let c; do c = Array.from({ length: 5 }, () => ABC[crypto.randomInt(ABC.length)]).join(''); while (rooms.has(c)); return c; };
+const newCode = () => { let c; do c = String(crypto.randomInt(100, 1000)); while (rooms.has(c)); return c; };
 
 function send(room) {
   const g = room.game;
