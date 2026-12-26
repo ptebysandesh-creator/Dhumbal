@@ -17,17 +17,19 @@ function botAction(g, p, level = 'medium', rng = Math.random) {
     const risky = level === 'hard' && total(hand) > 3 && g.hands.some((h, i) => i !== p && h.length && h.length <= 2);
     if (total(hand) <= LIMIT && !risky) return { type: 'show' };
     if (level === 'easy' && rng() < 0.5) return { type: 'discard', ids: [[...hand].sort((a, b) => value(b) - value(a))[0]] };
+    // rare random throw: frees low cards so bots cannot deadlock a round
+    if (rng() < 0.05) return { type: 'discard', ids: [hand[Math.floor(rng() * hand.length)]] };
     const score = x => {
       const rest = hand.filter(c => !x.includes(c));
-      let s = total(rest);
-      if (level === 'hard') rest.forEach((a, i) => rest.slice(i + 1).forEach(b => { if (pairs(a, b)) s -= 2; }));
+      let s = total(rest) + 4 * rest.length; // fewer cards makes Jhyaap reachable
+      if (level === 'hard') rest.forEach((a, i) => rest.slice(i + 1).forEach(b => { if (pairs(a, b)) s -= 1; }));
       return s;
     };
     return { type: 'discard', ids: groups(hand).sort((a, b) => score(a) - score(b))[0] };
   }
   const top = g.pile[g.pile.length - 1];
   const take = level === 'easy' ? rng() < 0.3
-    : value(top) <= 3 || hand.some(c => rank(c) === rank(top)) || (level === 'hard' && groups([...hand, top]).some(x => x.length > 1 && x.includes(top)));
+    : rng() < 0.7 && (value(top) <= 3 || hand.some(c => rank(c) === rank(top)) || (level === 'hard' && groups([...hand, top]).some(x => x.length > 1 && x.includes(top))));
   return { type: 'draw', from: take ? 'pile' : 'deck' };
 }
 module.exports = { botAction };
