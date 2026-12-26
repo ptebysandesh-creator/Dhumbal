@@ -14,11 +14,11 @@ function send(room) {
   room.seats.forEach((s, me) => {
     if (!s.sid) return;
     io.to(s.sid).emit('state', {
-      code: room.code, me, token: s.token, host: room.host,
+      code: room.code, me, token: s.token, host: room.host, log: room.log || [],
       players: room.seats.map((x, i) => ({ name: x.name, bot: x.bot, online: !!(x.bot || x.sid),
         cards: g ? g.hands[i].length : 0, score: g ? g.scores[i] : 0 })),
       game: g && { turn: g.turn, phase: g.phase, round: g.round, top: g.pile[g.pile.length - 1],
-        deck: g.deck.length, hand: g.hands[me], drawn: g.turn === me ? g.drawn : null, result: g.result }
+        deck: g.deck.length, hand: g.hands[me], pending: g.pending, result: g.result }
     });
   });
   schedule(room);
@@ -30,14 +30,20 @@ function schedule(room) {
   if (!g || !['draw', 'discard'].includes(g.phase) || !room.seats.some(s => s.sid)) return;
   const s = room.seats[g.turn];
   if (s.sid) return;
-  room.timer = setTimeout(() => { apply(g, g.turn, botAction(g, g.turn, s.bot || 'medium')); send(room); }, s.bot ? 900 : 30000);
+  room.timer = setTimeout(() => { apply(room, g.turn, botAction(g, g.turn, s.bot || 'medium')); send(room); }, s.bot ? 900 : 30000);
 }
-function apply(g, p, a) {
-  if (a.type === 'draw') G.draw(g, p, a.from);
-  else if (a.type === 'discard') G.discard(g, p, a.ids);
-  else if (a.type === 'show') G.show(g, p);
+const name = c => ['A',2,3,4,5,6,7,8,9,10,'J','Q','K'][c % 13] + '♠♥♣♦'[c / 13 | 0];
+function apply(room, p, a) {
+  const g = room.game, who = room.seats[p]?.name;
+  let text, sound;
+  if (a.type === 'draw') {
+    const c = G.draw(g, p, a.from);
+    text = a.from === 'pile' ? `picked choice card ${name(c)}` : 'picked a card from the deck'; sound = 'pick';
+  } else if (a.type === 'discard') { G.discard(g, p, a.ids); text = `threw ${g.pending.map(name).join(' ')}`; sound = 'throw'; }
+  else if (a.type === 'show') { G.show(g, p); text = 'called Jhyaap!'; sound = 'jhyaap'; }
+  else return;
+  room.log = [...(room.log || []), { id: (room.seq = (room.seq || 0) + 1), who, text, sound }].slice(-4);
 }
-
 io.on('connection', sock => {
   let room, token;
   const me = () => room.seats.findIndex(s => s.token === token);
@@ -77,7 +83,7 @@ io.on('connection', sock => {
     if (room.seats.length < 2) throw new Error('Add at least one more player or bot');
     room.game = G.newGame(room.seats.length);
   });
-  on('act', a => { if (room?.game) apply(room.game, me(), a); });
+  on('act', a => { if (room?.game) apply(room, me(), a); });
   on('next', () => {
     const g = room?.game;
     if (!g || me() !== room.host) return;

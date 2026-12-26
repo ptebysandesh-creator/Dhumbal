@@ -19,7 +19,7 @@ function startRound(g) {
   g.deck = shuffle([...Array(52).keys()], g.rng);
   g.hands = g.scores.map(s => s < OUT ? g.deck.splice(0, 5) : []);
   g.pile = [g.deck.pop()];
-  g.phase = 'draw'; g.drawn = null; g.result = null; g.round++;
+  g.phase = 'discard'; g.pending = []; g.result = null; g.round++;
   if (g.scores[g.turn] >= OUT) advance(g);
 }
 function newGame(n, rng = Math.random) {
@@ -29,7 +29,7 @@ function newGame(n, rng = Math.random) {
 }
 function advance(g) {
   do g.turn = (g.turn + 1) % g.scores.length; while (g.scores[g.turn] >= OUT);
-  g.phase = 'draw'; g.drawn = null;
+  g.phase = 'discard';
 }
 function check(g, p, phase) {
   if (g.phase !== phase || g.turn !== p) throw new Error('Not allowed right now');
@@ -43,21 +43,21 @@ function draw(g, p, from) {
     c = g.deck.pop();
   }
   g.hands[p].push(c);
-  g.drawn = from === 'pile' ? c : null;
-  g.phase = 'discard';
+  g.pile.push(...g.pending); g.pending = [];
+  advance(g);
+  return c;
 }
 function discard(g, p, ids) {
   check(g, p, 'discard');
   const h = g.hands[p];
   if (!Array.isArray(ids) || new Set(ids).size !== ids.length || !ids.every(c => h.includes(c)) || !validDiscard(ids))
-    throw new Error('Play one card, a same-rank set, or a same-suit run of 3+');
-  if (ids.length === 1 && ids[0] === g.drawn) throw new Error('You cannot throw back the card you just took');
+    throw new Error('Throw one card, a same-rank set, or a same-suit run of 3+');
   g.hands[p] = h.filter(c => !ids.includes(c));
-  g.pile.push(...[...ids].sort((a, b) => rank(a) - rank(b)));
-  advance(g);
+  g.pending = [...ids].sort((a, b) => rank(a) - rank(b));
+  g.phase = 'draw';
 }
 function show(g, p) {
-  check(g, p, 'draw');
+  check(g, p, 'discard');
   if (total(g.hands[p]) > LIMIT) throw new Error('You need 5 points or less to Show');
   const alive = g.scores.map((s, i) => i).filter(i => g.scores[i] < OUT);
   const t = g.hands.map(total);
