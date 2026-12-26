@@ -4,12 +4,13 @@ const value = c => Math.min(rank(c), 10);
 const total = h => h.reduce((s, c) => s + value(c), 0);
 const LIMIT = 5, PENALTY = 35, OUT = 100;
 
+const run = r => r.sort((a, b) => a - b).every((x, i) => !i || x === r[i - 1] + 1);
 function validDiscard(cs) {
   if (cs.length === 1) return true;
   if (!cs.length) return false;
   if (cs.every(c => rank(c) === rank(cs[0]))) return true;
   const r = cs.map(rank).sort((a, b) => a - b);
-  return cs.length >= 3 && cs.every(c => suit(c) === suit(cs[0])) && r.every((x, i) => !i || x === r[i - 1] + 1);
+  return cs.length >= 3 && cs.every(c => suit(c) === suit(cs[0])) && (run(r) || run(r.map(x => x === 1 ? 14 : x)));
 }
 function shuffle(a, rng) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -53,7 +54,9 @@ function discard(g, p, ids) {
   if (!Array.isArray(ids) || new Set(ids).size !== ids.length || !ids.every(c => h.includes(c)) || !validDiscard(ids))
     throw new Error('Throw one card, a same-rank set, or a same-suit run of 3+');
   g.hands[p] = h.filter(c => !ids.includes(c));
-  g.pending = [...ids].sort((a, b) => rank(a) - rank(b));
+  const high = ids.some(c => rank(c) === 13) && new Set(ids.map(rank)).size > 1; // Q-K-A: ace goes on top
+  const order = c => high && rank(c) === 1 ? 14 : rank(c);
+  g.pending = [...ids].sort((a, b) => order(a) - order(b));
   g.phase = 'draw';
 }
 function show(g, p) {

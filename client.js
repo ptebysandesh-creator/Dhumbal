@@ -87,7 +87,7 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 13</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 14</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -97,7 +97,7 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v13`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v14`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const row = i => g?.result?.rows.find(w => w.player === i);
@@ -246,7 +246,8 @@ function fly(html, from, to, ms, spin) {
 }
 function valid(cs) {
   const r = cs.map(c => c % 13).sort((a, b) => a - b), suits = new Set(cs.map(c => c / 13 | 0));
-  return cs.length === 1 || new Set(r).size === 1 || (cs.length > 2 && suits.size === 1 && r.every((x, i) => !i || x === r[i - 1] + 1));
+  const run = a => a.sort((x, y) => x - y).every((x, i) => !i || x === a[i - 1] + 1);
+  return cs.length === 1 || new Set(r).size === 1 || (cs.length > 2 && suits.size === 1 && (run([...r]) || run(r.map(x => x || 13))));
 }
 function animateMove(l, before, deck, open) {
   const mine = l.who === S.players[S.me].name;
