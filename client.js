@@ -87,7 +87,7 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 12</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 13</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -97,30 +97,33 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v12`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v13`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
+  const row = i => g?.result?.rows.find(w => w.player === i);
+  const shown = i => { const w = row(i); return w ? `<div class="shown">${[...w.hand].sort((a, b) => a % 13 - b % 13).map(c => card(c)).join('')}</div><b class="pts">${w.points} → +${w.add}</b>` : ''; };
   const arc = k => Math.round(Math.abs(k - (others.length - 1) / 2) * 7);
   const seats = others.map((i, k) => {
     const p = players[i];
-    return `<div data-n="${esc(p.name)}" class="seat ${g && !g.result && g.turn === i ? 'turn' : ''}" style="margin-top:${arc(k)}px"><span class="av a${i}">${initial(p.name)}</span><br>${esc(short(p.name))}${p.online ? '' : ' (away)'}<br>
-      ${g ? '<span class="mini"></span>'.repeat(p.cards) + ' ' : ''}${!g && host && p.bot ? btn('Remove', 'removeBot:' + i) : ''}</div>`;
+    return `<div data-n="${esc(p.name)}" class="seat ${g && !g.result && g.turn === i ? 'turn' : ''} ${row(i)?.add === 0 ? 'won' : ''}" style="margin-top:${arc(k)}px"><span class="av a${i}">${initial(p.name)}</span><br>${esc(short(p.name))}${p.online ? '' : ' (away)'}<br>
+      ${g?.result ? shown(i) : g ? '<span class="mini"></span>'.repeat(p.cards) + ' ' : ''}${!g && host && p.bot ? btn('Remove', 'removeBot:' + i) : ''}</div>`;
   }).join('') + (!g && host && players.length < 6 ? `<div class="seat">${btn('Add bot', 'addBot')}</div>` : '');
   if (!g) {
     app.innerHTML = `${top}<div class="seats">${seats}</div><div class="c"><h2>${esc(players[me].name)}, team code ${S.code}</h2>${btn('Copy invite link', 'copy')}
       ${host ? `${btn('Start game', 'start', players.length < 2 ? 'dim' : '')}` : '<p>Waiting for the host to start.</p>'}</div>`;
     return;
   }
-  if (g.result) {
+  if (!g.result) scoresOpen = false;
+  if (g.result && scoresOpen) {
     const x = g.result, n = i => esc(players[i].name);
     app.innerHTML = `${top}<div class="c"><h2>Scores List</h2><p>${n(x.caller)}’s Jhyaap ${x.success ? 'won' : 'failed (+35)'}</p>
       <div style="overflow-x:auto"><table class="score"><tr><th></th>${players.map(p => `<th>${esc(short(p.name))}</th>`).join('')}</tr>
       ${x.history.map((line, k) => `<tr><th>Round ${k + 1}</th>${line.map(v => `<td>${v ?? '-'}</td>`).join('')}</tr>`).join('')}
       <tr class="total"><th>Total</th>${players.map(p => `<td>${p.score}</td>`).join('')}</tr></table></div>
-      ${x.winners ? `<h2>Winner: ${x.winners.map(n).join(' and ')}</h2>` : ''}${host ? btn(x.winners ? 'Back to lobby' : 'Next round', 'next') : 'Waiting for the host.'}</div>`;
+      ${x.winners ? `<h2>Winner: ${x.winners.map(n).join(' and ')}</h2>` : ''}${btn('Back to cards', 'scores')}${host ? btn(x.winners ? 'Back to lobby' : 'Next round', 'next') : 'Waiting for the host.'}</div>`;
     return;
   }
-  const mine = g.turn === me, picking = mine && g.phase === 'draw';
+  const mine = !g.result && g.turn === me, picking = mine && g.phase === 'draw';
   const points = g.hand.reduce((t, c) => t + Math.min(c % 13 + 1, 10), 0);
   // sorted when dealt; after that your own order stays and new cards join on the right
   if (orderRound !== S.code + g.round) { orderRound = S.code + g.round; order = [...g.hand].sort((a, b) => a % 13 - b % 13 || a - b); }
@@ -130,9 +133,10 @@ function render() {
     <div class="table"><div class="log"><h4>MOVES</h4>${S.log.slice(-2).map(l => `<div><b>${esc(short(l.who))}</b> ${esc(l.text)}</div>`).join('')}</div>
     <div class="mid">${card(g.top, 'data-a="pile"', picking || (mine && sel.size) ? 'ring' : '')}${g.pending.map(c => card(c)).join('')}</div>
     <div class="side"><button class="card back ${picking || (mine && sel.size) ? 'ring' : ''}" data-a="deck" aria-label="Deck"></button></div></div>
-    <h3 class="c">${mine ? 'Your turn' : esc(short(players[g.turn].name)) + '’s turn'}</h3>
+    <h3 class="c">${g.result ? esc(short(players[g.result.caller].name)) + (g.result.success ? ': Jhyaap!' : ': Jhyaap failed') + (g.result.winners ? ' · Winner: ' + g.result.winners.map(i => esc(short(players[i].name))).join(', ') : '') : mine ? 'Your turn' : esc(short(players[g.turn].name)) + '’s turn'}</h3>
     <div class="hand">${hand.map(c => card(c, `data-c="${c}"`)).join('')}</div>
-    <div class="bar"><span><span class="av a${me}">${initial(players[me].name)}</span> ${esc(players[me].name)}<br>Hand value ${points}</span>${btn('Jhyaap', 'show', 'jh ' + (mine && !picking && points <= 5 ? '' : 'dim'))}</div></div>`;
+    <div class="bar"><span><span class="av a${me}">${initial(players[me].name)}</span> ${esc(players[me].name)}<br>Hand value ${points}</span>${g.result ? `<div class="acts">${btn('Scores', 'scores')}${host ? btn(g.result.winners ? 'Lobby' : 'Next round', 'next', 'jh') : ''}</div>` : btn('Jhyaap', 'show', 'jh ' + (mine && !picking && points <= 5 ? '' : 'dim'))}</div></div>`;
+  if (row(me)) app.querySelector('.bar>span').insertAdjacentHTML('beforeend', ` · <b>+${row(me).add}</b>`);
 }
 // drag a card sideways to move it
 let order = [], orderRound = '', drag = null, dragged = 0;
@@ -206,6 +210,7 @@ app.onclick = e => {
   else if (a === 'exit') { try { localStorage.removeItem('dhumbal'); } catch {} location.href = '/'; }
   else if (a === 'mute') { mute = !mute; render(); }
   else if (a === 'info') msg.textContent = 'Throw first, then pick. Choose your card (or a set or run), then tap the deck or open card: it is thrown as you pick. Call Jhyaap at 5 or less.';
+  else if (a === 'scores') { scoresOpen = !scoresOpen; render(); }
   else if (a === 'addBot') io_.emit('addBot', { level: val('level') });
   else if (a === 'removeBot') io_.emit('removeBot', { i: +i });
   else if (a === 'show') io_.emit('act', { type: 'show' });
@@ -278,24 +283,17 @@ function confetti() {
       { duration: 1600 + Math.random() * 1400, delay: Math.random() * 500, easing: 'ease-in', fill: 'backwards' }).onfinish = () => p.remove();
   }
 }
-// after Jhyaap: turn over every hand, one player at a time, then show the scores
+// after Jhyaap: flip every hand open under its player
+let scoresOpen = false;
 function reveal() {
-  const { game: { result: x }, players } = S, d = document.createElement('div');
-  sel.clear(); d.className = 'reveal';
-  d.innerHTML = `<h2>${esc(short(players[x.caller].name))}: Jhyaap!</h2>` + x.rows.map(w => `<div class="row"><b>${esc(short(players[w.player].name))}</b>
-    <span>${[...w.hand].sort((a, b) => a % 13 - b % 13).map(c => card(c)).join('')}</span><b>${w.points}</b></div>`).join('') + '<small>Tap to see scores</small>';
-  document.body.append(d);
-  d.querySelectorAll('.row').forEach((row, i) => {
-    row.querySelectorAll('.card').forEach((c, k) => c.animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 250, delay: 400 + i * 600 + k * 70, fill: 'backwards' }));
-    row.lastElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 750 + i * 600, fill: 'backwards' });
-    setTimeout(() => play('deal'), 400 + i * 600);
-  });
-  const close = () => { if (!d.isConnected) return; d.remove(); confetti(); };
-  d.onclick = close; setTimeout(close, 2500 + x.rows.length * 600);
+  sel.clear();
+  app.querySelectorAll('.shown .card').forEach((c, k) => c.animate([{ transform: 'rotateY(90deg) translateY(-12px)' }, { transform: 'none' }], { duration: 280, delay: k * 45, fill: 'backwards' }));
+  app.querySelectorAll('.pts').forEach((p, k) => p.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 450, delay: 500 + k * 150, fill: 'backwards' }));
+  app.querySelector('.game h3')?.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.25)' }, { transform: 'none', opacity: 1 }], 600);
+  play('deal'); setTimeout(confetti, 900);
 }
 function update(n) {
   const ended = n.game?.result && S?.game && !S.game.result;
-  if (!n.game?.result) document.querySelector('.reveal')?.remove();
   const l = n.log[n.log.length - 1], wasMine = S?.game?.turn === S?.me, fresh = S && l && l.id !== lastLog;
   const before = {};
   app.querySelectorAll('[data-c]').forEach(el => before[el.dataset.c] = box(el));

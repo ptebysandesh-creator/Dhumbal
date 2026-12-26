@@ -101,5 +101,12 @@ h2,h3{color:#FFF8E7}.game h3{border-color:#ffffff30}.table::after{color:#fff;opa
 .reveal{position:fixed;inset:0;z-index:25;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:1px;padding:4px;background:#0B1026;--w:27px}
 .reveal .row{display:flex;align-items:center;gap:10px}.reveal .row>b{width:64px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
 .reveal h2{font-size:18px;margin:0}.reveal small{opacity:.6}
+/* hands shown under each player */
+.shown{--w:25px;display:flex;justify-content:center;margin-top:3px}.shown .card{margin:0 0 0 -5px}.shown .card:first-child{margin-left:0}
+.shown .card b{font-size:10px;left:2px}.shown .card i{font-size:12px;right:2px;bottom:2px}
+.pts{display:block;font-size:12px}.seat.won{border-color:#f6e27a;box-shadow:0 0 16px #f6e27a;background:#D4AF3733}
+.acts{display:flex;gap:4px}html.wide .bar .acts{grid-area:jh;justify-self:end;align-self:center}
+.seat{transition:transform .2s}.card{transition:transform .18s cubic-bezier(.3,1.5,.5,1)}
+.game h3{box-shadow:0 4px 14px #0008}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="/socket.io/socket.io.js"></script><script src="client.js"></script></body></html>
