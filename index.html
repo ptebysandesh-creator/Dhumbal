@@ -40,19 +40,19 @@ button,input,select{font:inherit;min-height:44px;border-radius:22px;border:1px s
 .seat{background:linear-gradient(#fff2,#fff0 90%)}.av{box-shadow:0 0 0 2px #000,0 0 0 3px #fff}
 .jh{box-shadow:0 0 0 3px #000,0 0 0 5px #fff,0 6px 18px #000}.jh[data-a="show"]:not(.dim){animation:pulse 1s infinite alternate}
 @keyframes pulse{to{transform:scale(1.07)}}
-@media (orientation:landscape) and (max-height:560px){
-:root{--w:min(54px,13vh)}
-#app{max-width:none;padding:4px max(6px,env(safe-area-inset-left)) 4px max(6px,env(safe-area-inset-right))}
-.game{display:grid;height:calc(100dvh - 8px);grid-template-columns:minmax(140px,1fr) auto minmax(140px,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top seats seats" "table table table" "info hand jh";column-gap:6px}
-.game>div:first-child{grid-area:top;align-self:center;font-size:11px}.game>div:first-child button{min-height:34px;padding:0 10px}
-.seats{grid-area:seats}.seat{padding:2px;line-height:1.15}.seat[data-n] br:first-of-type{display:none}.av{width:20px;height:20px;font-size:11px}
-.table{grid-area:table;margin:4px 0;padding:4px 8px}.log div{margin:2px 0;padding:2px 6px}.log b{display:inline;margin-right:4px}
-.game h3{grid-area:table;align-self:start;justify-self:center;margin:12px 4px;font-size:14px;pointer-events:none;z-index:1}
-.hand{grid-area:hand;padding-top:14px;min-height:0}
-.bar{display:contents}.bar span{grid-area:info;align-self:center}.bar button{grid-area:jh;justify-self:end;align-self:center}
-}
-@media (orientation:portrait) and (pointer:coarse){
-.game::after{content:"↻ Turn your phone sideways to play. Switch on auto-rotate if the screen does not turn.";position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;text-align:center;padding:32px;background:#000;font:700 22px/1.6 Georgia,serif}
-}
+html.wide{--w:min(54px,calc(var(--H) * .13))}
+html.wide #app{max-width:none;padding:4px max(6px,env(safe-area-inset-left)) 4px max(6px,env(safe-area-inset-right))}
+html.wide .game{display:grid;height:calc(var(--H) - 8px);grid-template-columns:minmax(140px,1fr) auto minmax(140px,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top seats seats" "table table table" "info hand jh";column-gap:6px}
+html.wide .game>div:first-child{grid-area:top;align-self:center;font-size:11px}html.wide .game>div:first-child button{min-height:34px;padding:0 10px}
+html.wide .seats{grid-area:seats}html.wide .seat{padding:2px;line-height:1.15}html.wide .seat[data-n] br:first-of-type{display:none}html.wide .av{width:20px;height:20px;font-size:11px}
+html.wide .table{grid-area:table;margin:4px 0;padding:4px 8px}html.wide .log div{margin:2px 0;padding:2px 6px}html.wide .log b{display:inline;margin-right:4px}
+html.wide .game h3{grid-area:table;align-self:start;justify-self:center;margin:12px 4px;font-size:14px;pointer-events:none;z-index:1}
+html.wide .hand{grid-area:hand;padding-top:14px;min-height:0}
+html.wide .bar{display:contents}html.wide .bar span{grid-area:info;align-self:center}html.wide .bar button{grid-area:jh;justify-self:end;align-self:center}
+html{background:#000}
+html.rot{overflow:hidden}html.rot body{position:fixed;top:0;left:100vw;width:var(--W);height:var(--H);min-height:0;overflow:auto;transform-origin:top left;transform:rotate(90deg)}
+.mini{width:18px;height:27px;margin-left:-9px;border-radius:3px}.mini:first-of-type{margin-left:0}
+.seat{border-radius:20px}
+.score{margin:8px auto;border-collapse:collapse;border:1px solid #fff;font-size:15px}.score th,.score td{padding:4px 14px;text-align:center}.score .total{border-top:2px solid #fff;font-weight:800}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="/socket.io/socket.io.js"></script><script src="client.js"></script></body></html>

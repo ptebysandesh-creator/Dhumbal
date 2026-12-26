@@ -60,12 +60,12 @@ function deal() {
   seats.forEach(el => el.querySelectorAll('.mini').forEach(m => m.style.visibility = 'hidden'));
   for (let k = 0; k < 5; k++) {
     seats.forEach((el, i) => {
-      setTimeout(() => { fly('<div class="card back"></div>', deck, el.getBoundingClientRect(), 320, 360); play('deal'); }, (k * n + i) * step);
+      setTimeout(() => { fly('<div class="card back"></div>', deck, box(el), 320, 360); play('deal'); }, (k * n + i) * step);
       setTimeout(() => { const m = el.querySelectorAll('.mini')[k]; if (m) m.style.visibility = ''; }, (k * n + i) * step + 320);
     });
     const el = hand[k], delay = (k * n + seats.length) * step;
     if (!el) continue;
-    el.animate([{ transform: `${move(deck, el.getBoundingClientRect())} rotateY(180deg)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'none' }], { duration: 420, delay, fill: 'backwards' });
+    el.animate([{ transform: `${move(deck, box(el))} rotateY(180deg)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'none' }], { duration: 420, delay, fill: 'backwards' });
     setTimeout(() => play('deal'), delay);
   }
   setTimeout(() => { dealing = false; const n = waiting; waiting = null; if (n) update(n); }, 5 * n * step + 450);
@@ -81,10 +81,11 @@ const card = (c, a = '', cls = '') => `<button class="card ${[1,3].includes(c / 
 const btn = (t, a, cls = '') => `<button data-a="${a}" class="${cls}">${t}</button>`;
 
 function render() {
+  fit();
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 7</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 8</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -94,7 +95,7 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v7`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v8`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const seats = [0,1,2,3,4].map(k => {
@@ -111,8 +112,10 @@ function render() {
   }
   if (g.result) {
     const x = g.result, n = i => esc(players[i].name);
-    app.innerHTML = `${top}<div class="c"><h2>${n(x.caller)}’s Jhyaap ${x.success ? 'won' : 'failed (+30)'}</h2>
-      ${x.rows.map(w => `<p><b>${n(w.player)}</b><br>${w.hand.map(c => card(c)).join('')}<br>${w.points} in hand, +${w.add}, total ${w.score}${w.score >= 100 ? ' (out)' : ''}</p>`).join('')}
+    app.innerHTML = `${top}<div class="c"><h2>Scores List</h2><p>${n(x.caller)}’s Jhyaap ${x.success ? 'won' : 'failed (+35)'}</p>
+      <div style="overflow-x:auto"><table class="score"><tr><th></th>${players.map(p => `<th>${esc(short(p.name))}</th>`).join('')}</tr>
+      ${x.history.map((line, k) => `<tr><th>Round ${k + 1}</th>${line.map(v => `<td>${v ?? '-'}</td>`).join('')}</tr>`).join('')}
+      <tr class="total"><th>Total</th>${players.map(p => `<td>${p.score}</td>`).join('')}</tr></table></div>
       ${x.winners ? `<h2>Winner: ${x.winners.map(n).join(' and ')}</h2>` : ''}${host ? btn(x.winners ? 'Back to lobby' : 'Next round', 'next') : 'Waiting for the host.'}</div>`;
     return;
   }
@@ -133,7 +136,7 @@ app.onclick = e => {
   if (!b) return;
   if (b.dataset.c) {
     const c = +b.dataset.c, g = S.game;
-    sel.has(c) ? sel.delete(c) : sel.add(c); msg.textContent = ''; audio(); play('tap'); render();
+    sel.has(c) ? sel.delete(c) : sel.add(c); msg.textContent = ''; audio(); render();
     if (sel.has(c)) app.querySelector(`[data-c="${c}"]`).animate([{ transform: 'none' }, { transform: 'translateY(-16px)' }], 150);
     return;
   }
@@ -179,7 +182,23 @@ app.onclick = e => {
 };
 let lastTap = 0;
 const ready = () => Date.now() - lastTap > 400 && (lastTap = Date.now());
-const rect = q => app.querySelector(q)?.getBoundingClientRect();
+// element position in the page's own coordinates, even when rotated
+function box(el) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  return document.documentElement.classList.contains('rot')
+    ? { left: r.top, top: innerWidth - r.right, width: r.height, height: r.width } : r;
+}
+// phones held upright are turned by the game itself while a round is on screen
+function fit() {
+  const root = document.documentElement, rot = !!S?.game && matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth;
+  const w = rot ? innerHeight : innerWidth, h = rot ? innerWidth : innerHeight;
+  root.classList.toggle('rot', rot);
+  root.classList.toggle('wide', w > h && h <= 560);
+  root.style.setProperty('--W', w + 'px'); root.style.setProperty('--H', h + 'px');
+}
+addEventListener('resize', () => { fit(); });
+const rect = q => box(app.querySelector(q));
 const move = (from, to) => `translate(${from.left - to.left}px, ${from.top - to.top}px)`;
 function fly(html, from, to, ms, spin) {
   if (!from || !to) return;
@@ -200,14 +219,14 @@ function animateMove(l, before, deck, open) {
     app.querySelectorAll('.mid .card:not([data-a])').forEach((el, k) => {
       const c = S.game.pending[k];
       el.animate([{ opacity: 0 }, { opacity: 0 }], 400);
-      fly(card(c), mine ? before[c] : seat, el.getBoundingClientRect(), 400, 8);
+      fly(card(c), mine ? before[c] : seat, box(el), 400, 8);
     });
   } else if (l.sound === 'pick') {
     const from = l.text.includes('deck') ? deck : open;
     if (!mine) return fly('<div class="card back"></div>', from, seat, 350, 0);
     app.querySelectorAll('[data-c]').forEach(el => {
       if (!before[el.dataset.c] && from)
-        el.animate([{ transform: `${move(from, el.getBoundingClientRect())} rotateY(180deg)` }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
+        el.animate([{ transform: `${move(from, box(el))} rotateY(180deg)` }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
     });
   }
 }
@@ -221,7 +240,7 @@ io_.on('state', n => {
 function update(n) {
   const l = n.log[n.log.length - 1], wasMine = S?.game?.turn === S?.me, fresh = S && l && l.id !== lastLog;
   const before = {};
-  app.querySelectorAll('[data-c]').forEach(el => before[el.dataset.c] = el.getBoundingClientRect());
+  app.querySelectorAll('[data-c]').forEach(el => before[el.dataset.c] = box(el));
   const deck = rect('[data-a="deck"]'), open = rect('[data-a="pile"]');
   if (fresh) play(l.sound);
   lastLog = l?.id;
@@ -231,7 +250,7 @@ function update(n) {
   store.set({ code: n.code, token: n.token }); render();
   app.querySelectorAll('[data-c]').forEach(el => {
     const old = before[el.dataset.c];
-    if (old) el.animate([{ transform: move(old, el.getBoundingClientRect()) }, {}], 250);
+    if (old) el.animate([{ transform: move(old, box(el)) }, {}], 250);
   });
   if (newRound) deal();
   else if (fresh && n.game && !n.game.result) animateMove(l, before, deck, open);

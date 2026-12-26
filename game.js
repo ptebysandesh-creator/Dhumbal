@@ -2,7 +2,7 @@
 const rank = c => c % 13 + 1, suit = c => Math.floor(c / 13);
 const value = c => Math.min(rank(c), 10);
 const total = h => h.reduce((s, c) => s + value(c), 0);
-const LIMIT = 5, PENALTY = 30, OUT = 100;
+const LIMIT = 5, PENALTY = 35, OUT = 100;
 
 function validDiscard(cs) {
   if (cs.length === 1) return true;
@@ -64,15 +64,18 @@ function show(g, p) {
   const success = alive.every(i => i === p || t[i] > t[p]);
   const low = Math.min(...alive.map(i => t[i]));
   const rows = alive.map(i => {
-    const add = i === p ? (success ? 0 : t[i] + PENALTY) : (!success && t[i] === low ? 0 : t[i]);
+    const add = i === p ? (success ? 0 : PENALTY) : (!success && t[i] === low ? 0 : t[i]);
     g.scores[i] += add;
     return { player: i, hand: g.hands[i], points: t[i], add, score: g.scores[i] };
   });
+  const line = g.scores.map(() => null);
+  rows.forEach(r => line[r.player] = r.add);
+  (g.history ||= []).push(line);
   const left = alive.filter(i => g.scores[i] < OUT);
   let winners = null;
   if (left.length === 1) winners = left;
   if (!left.length) { const m = Math.min(...alive.map(i => g.scores[i])); winners = alive.filter(i => g.scores[i] === m); }
-  g.result = { caller: p, success, rows, winners };
+  g.result = { caller: p, success, rows, winners, history: g.history };
   g.turn = rows.find(r => r.points === low).player;
   g.phase = winners ? 'done' : 'over';
 }
