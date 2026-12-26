@@ -79,5 +79,17 @@ h1,h2,h3{color:#D4AF37}button,input,select{background:#111a3d;border-color:#D4AF
 .seats{align-items:flex-start}.seat{background:linear-gradient(#D4AF3726,#0000)}.seat.turn{border-color:#f6e27a;box-shadow:0 0 0 3px #D4AF37,0 0 18px #f6e27a}
 .av{background:radial-gradient(#27408a,#0B1026);color:#f0c75e;font-family:serif;box-shadow:0 0 0 2px #D4AF37}
 .log div:last-child{background:#FFF8E7;color:#0B1026}.splash{background:#0B1026!important}
+/* polish */
+.hand .card{touch-action:none;cursor:grab}
+h1{background:linear-gradient(100deg,#a98524 20%,#fff3c4 45%,#a98524 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
+@keyframes shine{from{background-position:150% 0}to{background-position:-100% 0}}
+.table{position:relative;z-index:0}.table::after{content:"♠ ♥ ♣ ♦";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:40px serif;letter-spacing:14px;white-space:nowrap;color:#D4AF37;opacity:.1;pointer-events:none;z-index:-1}
+.game h3{background:#0B1026cc;border:1px solid #D4AF37;border-radius:20px;padding:3px 16px;justify-self:center;align-self:center}
+html.wide .game h3{align-self:start}
+.av{font:800 14px Georgia,serif;color:#fff;text-align:center}
+.a0{background:#8c1c3c}.a1{background:#146356}.a2{background:#2451a6}.a3{background:#6b2c91}.a4{background:#a4501b}.a5{background:#37474f}
+.seat.turn{animation:glow .9s ease-in-out infinite alternate}@keyframes glow{to{transform:translateY(-2px);box-shadow:0 0 0 3px #D4AF37,0 0 28px #f6e27a}}
+.tile{animation:float 2.4s ease-in-out 3 alternate}.tile+.tile{animation-delay:.6s}@keyframes float{to{transform:translateY(-8px)}}
+.hand .card:active{box-shadow:0 8px 20px #000,0 0 12px #f6e27a}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="/socket.io/socket.io.js"></script><script src="client.js"></script></body></html>

@@ -3,8 +3,8 @@ let myName = '', S = null, sel = new Set(), screen = 'home', lastLog = null, mut
 const store = { get() { try { return JSON.parse(localStorage.dhumbal || 'null'); } catch { return null; } },
   set(v) { try { localStorage.dhumbal = JSON.stringify(v); } catch {} } };
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-// gold chess pieces: same style, different for every player
-const AVATARS = ['♚', '♛', '♜', '♝', '♞', '♟'].map(c => c + '\uFE0E');
+// initials; bots get B2, B3... so they can be told apart
+const initial = name => { const b = name.match(/^Bot (\d)/); return b ? 'B' + b[1] : esc([...name.trim()][0].toUpperCase()); };
 const short = n => n.replace(/ \((easy|medium|hard)\)$/, '');
 const link = new URLSearchParams(location.search).get('room') || '';
 let splash = false;
@@ -87,7 +87,7 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 10</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 11</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -97,13 +97,13 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v10`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v11`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const arc = k => Math.round(Math.abs(k - (others.length - 1) / 2) * 7);
   const seats = others.map((i, k) => {
     const p = players[i];
-    return `<div data-n="${esc(p.name)}" class="seat ${g && !g.result && g.turn === i ? 'turn' : ''}" style="margin-top:${arc(k)}px"><span class="av">${AVATARS[i]}</span><br>${esc(short(p.name))}${p.online ? '' : ' (away)'}<br>
+    return `<div data-n="${esc(p.name)}" class="seat ${g && !g.result && g.turn === i ? 'turn' : ''}" style="margin-top:${arc(k)}px"><span class="av a${i}">${initial(p.name)}</span><br>${esc(short(p.name))}${p.online ? '' : ' (away)'}<br>
       ${g ? '<span class="mini"></span>'.repeat(p.cards) + ' ' : ''}${!g && host && p.bot ? btn('Remove', 'removeBot:' + i) : ''}</div>`;
   }).join('') + (!g && host && players.length < 6 ? `<div class="seat">${btn('Add bot', 'addBot')}</div>` : '');
   if (!g) {
@@ -122,16 +122,46 @@ function render() {
   }
   const mine = g.turn === me, picking = mine && g.phase === 'draw';
   const points = g.hand.reduce((t, c) => t + Math.min(c % 13 + 1, 10), 0);
-  const hand = [...g.hand].sort((a, b) => a % 13 - b % 13 || a - b);
+  // sorted when dealt; after that your own order stays and new cards join on the right
+  if (orderRound !== S.code + g.round) { orderRound = S.code + g.round; order = [...g.hand].sort((a, b) => a % 13 - b % 13 || a - b); }
+  order = [...order.filter(c => g.hand.includes(c)), ...g.hand.filter(c => !order.includes(c))];
+  const hand = order;
   app.innerHTML = `<div class="game"><div>${top}</div><div class="seats">${seats}</div>
     <div class="table"><div class="log"><h4>MOVES</h4>${S.log.slice(-2).map(l => `<div><b>${esc(short(l.who))}</b> ${esc(l.text)}</div>`).join('')}</div>
     <div class="mid">${card(g.top, 'data-a="pile"', picking || (mine && sel.size) ? 'ring' : '')}${g.pending.map(c => card(c)).join('')}</div>
     <div class="side"><button class="card back ${picking || (mine && sel.size) ? 'ring' : ''}" data-a="deck" aria-label="Deck"></button></div></div>
     <h3 class="c">${mine ? 'Your turn' : esc(short(players[g.turn].name)) + '’s turn'}</h3>
     <div class="hand">${hand.map(c => card(c, `data-c="${c}"`)).join('')}</div>
-    <div class="bar"><span><span class="av">${AVATARS[me]}</span> ${esc(players[me].name)}<br>Hand value ${points}</span>${btn('Jhyaap', 'show', 'jh ' + (mine && !picking && points <= 5 ? '' : 'dim'))}</div></div>`;
+    <div class="bar"><span><span class="av a${me}">${initial(players[me].name)}</span> ${esc(players[me].name)}<br>Hand value ${points}</span>${btn('Jhyaap', 'show', 'jh ' + (mine && !picking && points <= 5 ? '' : 'dim'))}</div></div>`;
 }
+// drag a card sideways to move it
+let order = [], orderRound = '', drag = null, dragged = 0;
+const point = e => document.documentElement.classList.contains('rot') ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+app.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-c]');
+  if (el) drag = { el, start: point(e), id: e.pointerId, moved: false };
+});
+app.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [x, y] = point(e), dx = x - drag.start[0], dy = y - drag.start[1];
+  if (!drag.moved && Math.hypot(dx, dy) < 10) return;
+  if (!drag.moved) { drag.moved = true; drag.el.setPointerCapture(e.pointerId); }
+  drag.el.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`; drag.el.style.zIndex = 9;
+});
+function drop(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { el, moved } = drag;
+  if (!moved) return void (drag = null);
+  const centre = x => box(x).left + box(x).width / 2, mid = centre(el);
+  const others = [...app.querySelectorAll('[data-c]')].filter(x => x !== el);
+  order = others.map(x => +x.dataset.c);
+  order.splice(others.filter(x => centre(x) < mid).length, 0, +el.dataset.c);
+  drag = null; dragged = Date.now();
+  const n = waiting; if (n && !dealing) { waiting = null; update(n); } else render();
+}
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 app.onclick = e => {
+  if (Date.now() - dragged < 300) return;
   ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
   const b = e.target.closest('[data-c],[data-a]');
   if (!b) return;
@@ -233,7 +263,7 @@ function animateMove(l, before, deck, open) {
 }
 // when the host starts the game: everyone sees the message for 5 seconds, then cards are dealt
 io_.on('state', n => {
-  if (dealing) return void (waiting = n);
+  if (dealing || drag?.moved) return void (waiting = n);
   if (!(S && !S.game && n.game && n.players.filter(p => !p.bot).length > 1)) return update(n); // bot games skip the message
   showSplash(); dealing = true; waiting = n;
   setTimeout(() => { dealing = false; const w = waiting; waiting = null; update(w); }, 5000);
