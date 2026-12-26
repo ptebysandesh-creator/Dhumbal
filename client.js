@@ -87,7 +87,7 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 11</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 12</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -97,7 +97,7 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v11`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v12`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const arc = k => Math.round(Math.abs(k - (others.length - 1) / 2) * 7);
@@ -237,7 +237,7 @@ function fly(html, from, to, ms, spin) {
   const el = d.firstElementChild;
   Object.assign(el.style, { position: 'fixed', left: to.left + 'px', top: to.top + 'px', margin: 0, zIndex: 9, pointerEvents: 'none' });
   document.body.append(el);
-  el.animate([{ transform: move(from, to) }, { transform: `rotate(${spin}deg)` }], { duration: ms, easing: 'ease-in-out' }).onfinish = () => el.remove();
+  el.animate([{ transform: move(from, to) }, { transform: `rotate(${spin}deg)` }], { duration: ms, easing: 'cubic-bezier(.2,.8,.3,1.15)' }).onfinish = () => el.remove();
 }
 function valid(cs) {
   const r = cs.map(c => c % 13).sort((a, b) => a - b), suits = new Set(cs.map(c => c / 13 | 0));
@@ -250,14 +250,15 @@ function animateMove(l, before, deck, open) {
     app.querySelectorAll('.mid .card:not([data-a])').forEach((el, k) => {
       const c = S.game.pending[k];
       el.animate([{ opacity: 0 }, { opacity: 0 }], 400);
-      fly(card(c), mine ? before[c] : seat, box(el), 400, 8);
+      fly(card(c), mine ? before[c] : seat, box(el), 400, -4);
     });
   } else if (l.sound === 'pick') {
     const from = l.text.includes('deck') ? deck : open;
     if (!mine) return fly('<div class="card back"></div>', from, seat, 350, 0);
     app.querySelectorAll('[data-c]').forEach(el => {
-      if (!before[el.dataset.c] && from)
-        el.animate([{ transform: `${move(from, box(el))} rotateY(180deg)` }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
+      if (before[el.dataset.c] || !from) return;
+      el.animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 240, delay: 300, easing: 'ease-out', fill: 'backwards' });
+      fly('<div class="card back"></div>', from, box(el), 300, 0);
     });
   }
 }
@@ -277,8 +278,24 @@ function confetti() {
       { duration: 1600 + Math.random() * 1400, delay: Math.random() * 500, easing: 'ease-in', fill: 'backwards' }).onfinish = () => p.remove();
   }
 }
+// after Jhyaap: turn over every hand, one player at a time, then show the scores
+function reveal() {
+  const { game: { result: x }, players } = S, d = document.createElement('div');
+  sel.clear(); d.className = 'reveal';
+  d.innerHTML = `<h2>${esc(short(players[x.caller].name))}: Jhyaap!</h2>` + x.rows.map(w => `<div class="row"><b>${esc(short(players[w.player].name))}</b>
+    <span>${[...w.hand].sort((a, b) => a % 13 - b % 13).map(c => card(c)).join('')}</span><b>${w.points}</b></div>`).join('') + '<small>Tap to see scores</small>';
+  document.body.append(d);
+  d.querySelectorAll('.row').forEach((row, i) => {
+    row.querySelectorAll('.card').forEach((c, k) => c.animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 250, delay: 400 + i * 600 + k * 70, fill: 'backwards' }));
+    row.lastElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 750 + i * 600, fill: 'backwards' });
+    setTimeout(() => play('deal'), 400 + i * 600);
+  });
+  const close = () => { if (!d.isConnected) return; d.remove(); confetti(); };
+  d.onclick = close; setTimeout(close, 2500 + x.rows.length * 600);
+}
 function update(n) {
-  if (n.game?.result && S?.game && !S.game.result) setTimeout(confetti, 100);
+  const ended = n.game?.result && S?.game && !S.game.result;
+  if (!n.game?.result) document.querySelector('.reveal')?.remove();
   const l = n.log[n.log.length - 1], wasMine = S?.game?.turn === S?.me, fresh = S && l && l.id !== lastLog;
   const before = {};
   app.querySelectorAll('[data-c]').forEach(el => before[el.dataset.c] = box(el));
@@ -294,6 +311,7 @@ function update(n) {
   });
   if (newRound) deal();
   else if (fresh && n.game && !n.game.result) animateMove(l, before, deck, open);
+  if (ended) reveal();
 }
 io_.on('oops', t => { splash = false; msg.textContent = t; });
 if (link) screen = 'private';
