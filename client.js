@@ -84,7 +84,7 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 6</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 7</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -94,7 +94,7 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v6`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v7`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const seats = [0,1,2,3,4].map(k => {
@@ -139,6 +139,9 @@ app.onclick = e => {
   }
   const [a, i] = b.dataset.a.split(':'), val = id => document.getElementById(id)?.value;
   msg.textContent = '';
+  // Android can rotate by itself in full screen; iPhone needs auto-rotate
+  if (['create', 'join', 'solo', 'start'].includes(a) && matchMedia('(pointer:coarse)').matches)
+    document.documentElement.requestFullscreen?.().then(() => screen.orientation.lock('landscape')).catch(() => {});
   const mineNow = S?.game && S.game.turn === S.me;
   if (a === 'deck' || a === 'pile') {
     if (!mineNow) return;
