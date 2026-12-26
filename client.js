@@ -37,9 +37,9 @@ function render() {
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const seats = [0,1,2,3,4].map(k => {
     const i = others[k];
-    if (i === undefined) return `<div class="seat">${!g && host ? btn('🪑 Add bot', 'addBot') : '🪑'}</div>`;
+    if (i === undefined) return `<div class="seat">${!g && host ? btn('Add bot', 'addBot') : 'Empty<br>seat'}</div>`;
     const p = players[i];
-    return `<div class="seat ${g && !g.result && g.turn === i ? 'turn' : ''}"><span class="av">${esc(p.name[0])}</span><br>${esc(p.name)}${p.online ? '' : ' (away)'}<br>
+    return `<div data-n="${esc(p.name)}" class="seat ${g && !g.result && g.turn === i ? 'turn' : ''}"><span class="av">${esc(p.name[0])}</span><br>${esc(p.name)}${p.online ? '' : ' (away)'}<br>
       ${g ? '<span class="mini"></span>'.repeat(p.cards) + ' ' : ''}${p.score} pts${!g && host && p.bot ? btn('Remove', 'removeBot:' + i) : ''}</div>`;
   }).join('');
   if (!g) {
@@ -70,11 +70,16 @@ app.onclick = e => {
   if (!b) return;
   if (b.dataset.c) {
     const c = +b.dataset.c, g = S.game;
-    if (sel.has(c) && g.turn === S.me && g.phase === 'discard') return void io_.emit('act', { type: 'discard', ids: [...sel] });
-    sel.has(c) ? sel.delete(c) : sel.add(c); play('tap'); return render();
+    if (sel.has(c) && g.turn === S.me && g.phase === 'discard') return void (ready() && io_.emit('act', { type: 'discard', ids: [...sel] }));
+    sel.has(c) ? sel.delete(c) : sel.add(c); play('tap'); render();
+    if (sel.has(c)) app.querySelector(`[data-c="${c}"]`).animate([{ transform: 'none' }, { transform: 'translateY(-16px)' }], 150);
+    return;
   }
   const [a, i] = b.dataset.a.split(':'), val = id => document.getElementById(id)?.value;
   msg.textContent = '';
+  const mineNow = S?.game && S.game.turn === S.me;
+  if ((a === 'deck' || a === 'pile') && !(mineNow && S.game.phase === 'draw' && ready())) return;
+  if (a === 'show' && !(mineNow && S.game.phase === 'discard' && ready())) return;
   if (val('name') !== undefined) myName = val('name');
   if (a === 'go') { screen = i; render(); }
   else if (a === 'solo') {
@@ -95,13 +100,51 @@ app.onclick = e => {
   else if (a === 'show') io_.emit('act', { type: 'show' });
   else io_.emit(a);
 };
+let lastTap = 0;
+const ready = () => Date.now() - lastTap > 400 && (lastTap = Date.now());
+const rect = q => app.querySelector(q)?.getBoundingClientRect();
+const move = (from, to) => `translate(${from.left - to.left}px, ${from.top - to.top}px)`;
+function fly(html, from, to, ms, spin) {
+  if (!from || !to) return;
+  const d = document.createElement('div'); d.innerHTML = html;
+  const el = d.firstElementChild;
+  Object.assign(el.style, { position: 'fixed', left: to.left + 'px', top: to.top + 'px', margin: 0, zIndex: 9, pointerEvents: 'none' });
+  document.body.append(el);
+  el.animate([{ transform: move(from, to) }, { transform: `rotate(${spin}deg)` }], { duration: ms, easing: 'ease-in-out' }).onfinish = () => el.remove();
+}
+function animateMove(l, before, deck, open) {
+  const mine = l.who === S.players[S.me].name;
+  const seat = rect(`[data-n="${CSS.escape(l.who)}"]`);
+  if (l.sound === 'throw') {
+    app.querySelectorAll('.mid .card:not([data-a])').forEach((el, k) => {
+      const c = S.game.pending[k];
+      el.animate([{ opacity: 0 }, { opacity: 0 }], 400);
+      fly(card(c), mine ? before[c] : seat, el.getBoundingClientRect(), 400, 8);
+    });
+  } else if (l.sound === 'pick') {
+    const from = l.text.includes('deck') ? deck : open;
+    if (!mine) return fly('<div class="card back"></div>', from, seat, 350, 0);
+    app.querySelectorAll('[data-c]').forEach(el => {
+      if (!before[el.dataset.c] && from)
+        el.animate([{ transform: `${move(from, el.getBoundingClientRect())} rotateY(180deg)` }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
+    });
+  }
+}
 io_.on('state', n => {
-  const l = n.log[n.log.length - 1], wasMine = S?.game?.turn === S?.me;
-  if (l && l.id !== lastLog) play(l.sound);
+  const l = n.log[n.log.length - 1], wasMine = S?.game?.turn === S?.me, fresh = S && l && l.id !== lastLog;
+  const before = {};
+  app.querySelectorAll('[data-c]').forEach(el => before[el.dataset.c] = el.getBoundingClientRect());
+  const deck = rect('[data-a="deck"]'), open = rect('[data-a="pile"]');
+  if (fresh) play(l.sound);
   lastLog = l?.id;
   if (S && !wasMine && n.game?.turn === n.me) setTimeout(() => play('turn'), 300);
   S = n; sel = new Set([...sel].filter(c => n.game?.hand.includes(c)));
   store.set({ code: n.code, token: n.token }); render();
+  app.querySelectorAll('[data-c]').forEach(el => {
+    const old = before[el.dataset.c];
+    if (old) el.animate([{ transform: move(old, el.getBoundingClientRect()) }, {}], 250);
+  });
+  if (fresh && n.game && !n.game.result) animateMove(l, before, deck, open);
 });
 io_.on('oops', t => msg.textContent = t);
 if (link) screen = 'private';
