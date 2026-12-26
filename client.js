@@ -3,7 +3,8 @@ let myName = '', S = null, sel = new Set(), screen = 'home', lastLog = null, mut
 const store = { get() { try { return JSON.parse(localStorage.dhumbal || 'null'); } catch { return null; } },
   set(v) { try { localStorage.dhumbal = JSON.stringify(v); } catch {} } };
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const AVATARS = ['🦁', '🐯', '🐼', '🦊', '🐵', '🐸'];
+// gold chess pieces: same style, different for every player
+const AVATARS = ['♚', '♛', '♜', '♝', '♞', '♟'].map(c => c + '\uFE0E');
 const short = n => n.replace(/ \((easy|medium|hard)\)$/, '');
 const link = new URLSearchParams(location.search).get('room') || '';
 let splash = false;
@@ -86,7 +87,7 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 9</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 10</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -96,16 +97,15 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v9`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v10`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
-  const seats = [0,1,2,3,4].map(k => {
-    const i = others[k];
-    if (i === undefined) return `<div class="seat">${!g && host ? btn('Add bot', 'addBot') : 'Empty<br>seat'}</div>`;
+  const arc = k => Math.round(Math.abs(k - (others.length - 1) / 2) * 7);
+  const seats = others.map((i, k) => {
     const p = players[i];
-    return `<div data-n="${esc(p.name)}" class="seat ${g && !g.result && g.turn === i ? 'turn' : ''}"><span class="av">${AVATARS[i]}</span><br>${esc(short(p.name))}${p.online ? '' : ' (away)'}<br>
+    return `<div data-n="${esc(p.name)}" class="seat ${g && !g.result && g.turn === i ? 'turn' : ''}" style="margin-top:${arc(k)}px"><span class="av">${AVATARS[i]}</span><br>${esc(short(p.name))}${p.online ? '' : ' (away)'}<br>
       ${g ? '<span class="mini"></span>'.repeat(p.cards) + ' ' : ''}${!g && host && p.bot ? btn('Remove', 'removeBot:' + i) : ''}</div>`;
-  }).join('');
+  }).join('') + (!g && host && players.length < 6 ? `<div class="seat">${btn('Add bot', 'addBot')}</div>` : '');
   if (!g) {
     app.innerHTML = `${top}<div class="seats">${seats}</div><div class="c"><h2>${esc(players[me].name)}, team code ${S.code}</h2>${btn('Copy invite link', 'copy')}
       ${host ? `${btn('Start game', 'start', players.length < 2 ? 'dim' : '')}` : '<p>Waiting for the host to start.</p>'}</div>`;
@@ -124,7 +124,7 @@ function render() {
   const points = g.hand.reduce((t, c) => t + Math.min(c % 13 + 1, 10), 0);
   const hand = [...g.hand].sort((a, b) => a % 13 - b % 13 || a - b);
   app.innerHTML = `<div class="game"><div>${top}</div><div class="seats">${seats}</div>
-    <div class="table"><div class="log"><h4>MOVES</h4>${S.log.map(l => `<div><b>${esc(short(l.who))}</b> ${esc(l.text)}</div>`).join('')}</div>
+    <div class="table"><div class="log"><h4>MOVES</h4>${S.log.slice(-2).map(l => `<div><b>${esc(short(l.who))}</b> ${esc(l.text)}</div>`).join('')}</div>
     <div class="mid">${card(g.top, 'data-a="pile"', picking || (mine && sel.size) ? 'ring' : '')}${g.pending.map(c => card(c)).join('')}</div>
     <div class="side"><button class="card back ${picking || (mine && sel.size) ? 'ring' : ''}" data-a="deck" aria-label="Deck"></button></div></div>
     <h3 class="c">${mine ? 'Your turn' : esc(short(players[g.turn].name)) + '’s turn'}</h3>
@@ -238,7 +238,17 @@ io_.on('state', n => {
   showSplash(); dealing = true; waiting = n;
   setTimeout(() => { dealing = false; const w = waiting; waiting = null; update(w); }, 5000);
 });
+function confetti() {
+  for (let k = 0; k < 70; k++) {
+    const p = document.createElement('i');
+    p.style.cssText = `position:fixed;top:-12px;left:${Math.random() * 100}%;width:7px;height:12px;z-index:30;pointer-events:none;background:${['#D4AF37', '#F6E27A', '#FFF8E7'][k % 3]}`;
+    document.body.append(p);
+    p.animate([{ transform: 'none' }, { transform: `translate(${Math.random() * 120 - 60}px, 105vmax) rotate(${Math.random() * 900}deg)` }],
+      { duration: 1600 + Math.random() * 1400, delay: Math.random() * 500, easing: 'ease-in', fill: 'backwards' }).onfinish = () => p.remove();
+  }
+}
 function update(n) {
+  if (n.game?.result && S?.game && !S.game.result) setTimeout(confetti, 100);
   const l = n.log[n.log.length - 1], wasMine = S?.game?.turn === S?.me, fresh = S && l && l.id !== lastLog;
   const before = {};
   app.querySelectorAll('[data-c]').forEach(el => before[el.dataset.c] = box(el));

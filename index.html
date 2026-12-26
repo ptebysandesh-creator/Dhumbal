@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dhumbal</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--w:min(62px,14vw,13vh)}
+:root{--base:min(62px,13vw,13vh);--w:var(--base)}
 *{box-sizing:border-box;touch-action:manipulation}body{margin:0;background:radial-gradient(circle at 50% 40%,#2b2b2b,#000 75%) fixed;color:#fff;font:14px system-ui,sans-serif}
 #app{max-width:980px;margin:auto;padding:calc(6px + env(safe-area-inset-top)) 6px calc(6px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Georgia,serif;margin:6px}h1{font-size:40px;letter-spacing:6px}
@@ -40,7 +40,7 @@ button,input,select{font:inherit;min-height:44px;border-radius:22px;border:1px s
 .seat{background:linear-gradient(#fff2,#fff0 90%)}.av{box-shadow:0 0 0 2px #000,0 0 0 3px #fff}
 .jh{box-shadow:0 0 0 3px #000,0 0 0 5px #fff,0 6px 18px #000}.jh[data-a="show"]:not(.dim){animation:pulse 1s infinite alternate}
 @keyframes pulse{to{transform:scale(1.07)}}
-html.wide{--w:min(54px,calc(var(--H) * .13))}
+html.wide{--base:min(54px,calc(var(--H) * .13));--w:var(--base)}
 html.wide #app{max-width:none;padding:4px max(6px,env(safe-area-inset-left)) 4px max(6px,env(safe-area-inset-right))}
 html.wide .game{display:grid;height:calc(var(--H) - 8px);grid-template-columns:minmax(140px,1fr) auto minmax(140px,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top seats seats" "table table table" "info hand jh";column-gap:6px}
 html.wide .game>div:first-child{grid-area:top;align-self:center;font-size:11px}html.wide .game>div:first-child button{min-height:34px;padding:0 10px}
@@ -67,5 +67,17 @@ button,input,select{border-color:#c99a3b}.jh{background:var(--gold);color:#2b1c0
 .av{width:36px;height:36px;font-size:23px;line-height:1;vertical-align:middle;background:radial-gradient(#fff8dc,#d9a93f);box-shadow:0 0 0 2px #000,0 0 0 4px #c99a3b;margin:3px}
 html.wide .av{width:30px;height:30px;font-size:20px}html.wide .seat{padding:6px 4px;max-width:140px}
 .mini{width:17px;height:25px;border-width:1px;vertical-align:middle}
+/* midnight navy, gold, ivory */
+:root{--gold:linear-gradient(145deg,#f6e27a,#d4af37 55%,#a98524)}
+html,html.rot{background:#0B1026}body{background:radial-gradient(circle at 50% 40%,#1B2A5E,#0B1026 75%) fixed}
+.table{background:radial-gradient(ellipse,#27408a,#101a40 75%);border-color:#D4AF37;box-shadow:inset 0 0 30px #0008,0 8px 30px #0008}
+h1,h2,h3{color:#D4AF37}button,input,select{background:#111a3d;border-color:#D4AF37}
+.card,.tile{background:#FFF8E7;border:2px solid #D4AF37;box-shadow:0 4px 10px #0009}.red{color:#c4001d}.tile{color:#0B1026}
+.card.back,.mini{background:repeating-linear-gradient(45deg,#0B1026 0 5px,#D4AF37 5px 6px);border:2px solid #D4AF37}
+.hand{--w:calc(var(--base) * 1.25)}
+.jh{background:var(--gold);color:#0B1026}.jh[data-a="show"]:not(.dim){box-shadow:0 0 20px 6px #f6e27a}
+.seats{align-items:flex-start}.seat{background:linear-gradient(#D4AF3726,#0000)}.seat.turn{border-color:#f6e27a;box-shadow:0 0 0 3px #D4AF37,0 0 18px #f6e27a}
+.av{background:radial-gradient(#27408a,#0B1026);color:#f0c75e;font-family:serif;box-shadow:0 0 0 2px #D4AF37}
+.log div:last-child{background:#FFF8E7;color:#0B1026}.splash{background:#0B1026!important}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="/socket.io/socket.io.js"></script><script src="client.js"></script></body></html>
