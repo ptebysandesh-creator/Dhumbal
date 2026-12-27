@@ -116,5 +116,11 @@ html.wide .game.done>div:first-child{display:none}html.wide .game.done .seats{gr
 .score{font-size:21px}.score th,.score td{padding:10px 24px}
 html.wide .score{font-size:18px}html.wide .score th,html.wide .score td{padding:6px 20px}
 body{min-height:100vh;min-height:100dvh}
+/* smoother feel */
+.log div{animation:none}.log div.new{animation:in .3s ease-out}
+.card,button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.card{transition:transform .16s ease-out,box-shadow .16s}button:active:not(.card){transform:scale(.95)}
+.hand{border-radius:20px;transition:background .3s,box-shadow .3s}.hand.my-turn{background:linear-gradient(#D4AF3700,#D4AF3726);box-shadow:0 8px 14px -8px #f6e27a}
+.ring{animation:breathe 1s ease-in-out infinite alternate}@keyframes breathe{to{box-shadow:0 0 8px 2px #f0c75e}}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="/socket.io/socket.io.js"></script><script src="client.js"></script></body></html>

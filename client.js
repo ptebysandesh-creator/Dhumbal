@@ -82,12 +82,14 @@ const r = c => ['A',2,3,4,5,6,7,8,9,10,'J','Q','K'][c % 13], s = c => '♠♥♣
 const card = (c, a = '', cls = '') => `<button class="card ${[1,3].includes(c / 13 | 0) ? 'red' : ''} ${sel.has(c) ? 'sel' : ''} ${cls}" ${a} aria-label="${r(c)}${s(c)}"><b>${r(c)}<br>${s(c)}</b><i>${s(c)}</i></button>`;
 const btn = (t, a, cls = '') => `<button data-a="${a}" class="${cls}">${t}</button>`;
 
+let seenLog = 0, wake = null;
+function keepAwake() { if (S?.game && (!wake || wake.released)) navigator.wakeLock?.request('screen').then(w => wake = w).catch(() => {}); }
 function render() {
   fit();
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 17</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 18</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -97,7 +99,7 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v17`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v18`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const row = i => g?.result?.rows.find(w => w.player === i);
@@ -130,12 +132,15 @@ function render() {
   order = [...order.filter(c => g.hand.includes(c)), ...g.hand.filter(c => !order.includes(c))];
   const hand = order = [...new Set(order)]; // never show a card twice
   app.innerHTML = `<div class="game ${g.result ? 'done' : ''}"><div>${top}</div><div class="seats">${seats}</div>
-    <div class="table"><div class="log"><h4>MOVES</h4>${S.log.slice(-2).map(l => `<div><b>${esc(short(l.who))}</b> ${esc(l.text)}</div>`).join('')}</div>
+    <div class="table"><div class="log"><h4>MOVES</h4>${S.log.slice(-2).map(l => `<div class="${l.id > seenLog ? 'new' : ''}"><b>${esc(short(l.who))}</b> ${esc(l.text)}</div>`).join('')}</div>
     <div class="mid">${card(g.top, 'data-a="pile"', picking || (mine && sel.size) ? 'ring' : '')}${g.pending.map(c => card(c)).join('')}</div>
     <div class="side"><button class="card back ${picking || (mine && sel.size) ? 'ring' : ''}" data-a="deck" aria-label="Deck"></button></div></div>
     <h3 class="c">${g.result ? esc(short(players[g.result.caller].name)) + (g.result.success ? ': Jhyaap!' : ': Jhyaap failed') + (g.result.winners ? ' · Winner: ' + g.result.winners.map(i => esc(short(players[i].name))).join(', ') : '') : mine ? 'Your turn' : esc(short(players[g.turn].name)) + '’s turn'}</h3>
     <div class="hand">${hand.map(c => card(c, `data-c="${c}"`)).join('')}</div>
     <div class="bar"><span><span class="av a${me}">${initial(players[me].name)}</span> ${esc(players[me].name)}<br>Hand value ${points}</span>${g.result ? `<div class="acts">${btn('Scores', 'scores')}${host ? btn(g.result.winners ? 'Lobby' : 'Next round', 'next', 'jh') : ''}</div>` : btn('Jhyaap', 'show', 'jh ' + (mine && !picking && points <= 5 ? '' : 'dim'))}</div></div>`;
+  seenLog = S.log.at(-1)?.id || 0;
+  app.querySelector('.hand')?.classList.toggle('my-turn', mine);
+  keepAwake();
   if (row(me)) app.querySelector('.bar>span').insertAdjacentHTML('beforeend', ` · <b>+${row(me).add}</b>`);
 }
 // drag a card sideways to move it
@@ -243,7 +248,7 @@ function fly(html, from, to, ms, spin) {
   const el = d.firstElementChild;
   Object.assign(el.style, { position: 'fixed', left: to.left + 'px', top: to.top + 'px', margin: 0, zIndex: 9, pointerEvents: 'none' });
   document.body.append(el);
-  el.animate([{ transform: move(from, to) }, { transform: `rotate(${spin}deg)` }], { duration: ms, easing: 'cubic-bezier(.2,.8,.3,1.15)' }).onfinish = () => el.remove();
+  el.animate([{ transform: move(from, to) }, { transform: `rotate(${spin}deg)` }], { duration: ms, easing: 'cubic-bezier(.25,.8,.3,1)' }).onfinish = () => el.remove();
 }
 function valid(cs) {
   const r = cs.map(c => c % 13).sort((a, b) => a - b), suits = new Set(cs.map(c => c / 13 | 0));

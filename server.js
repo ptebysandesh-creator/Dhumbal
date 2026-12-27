@@ -29,7 +29,7 @@ function schedule(room) {
   if (!g || !['draw', 'discard'].includes(g.phase) || !room.seats.some(s => s.sid)) return;
   const s = room.seats[g.turn];
   if (s.sid) return;
-  room.timer = setTimeout(() => { apply(room, g.turn, botAction(g, g.turn, s.bot || 'medium')); send(room); }, s.bot ? 900 : 30000);
+  room.timer = setTimeout(() => { apply(room, g.turn, botAction(g, g.turn, s.bot || 'medium')); send(room); }, s.bot ? 1300 : 30000);
 }
 const name = c => ['A',2,3,4,5,6,7,8,9,10,'J','Q','K'][c % 13] + '♠♥♣♦'[c / 13 | 0];
 function apply(room, p, a) {
