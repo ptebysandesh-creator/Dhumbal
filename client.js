@@ -87,7 +87,7 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 15</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 17</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -97,7 +97,7 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v15`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v17`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const row = i => g?.result?.rows.find(w => w.player === i);
@@ -128,7 +128,7 @@ function render() {
   // sorted when dealt; after that your own order stays and new cards join on the right
   if (orderRound !== S.code + g.round) { orderRound = S.code + g.round; order = [...g.hand].sort((a, b) => a % 13 - b % 13 || a - b); }
   order = [...order.filter(c => g.hand.includes(c)), ...g.hand.filter(c => !order.includes(c))];
-  const hand = order;
+  const hand = order = [...new Set(order)]; // never show a card twice
   app.innerHTML = `<div class="game ${g.result ? 'done' : ''}"><div>${top}</div><div class="seats">${seats}</div>
     <div class="table"><div class="log"><h4>MOVES</h4>${S.log.slice(-2).map(l => `<div><b>${esc(short(l.who))}</b> ${esc(l.text)}</div>`).join('')}</div>
     <div class="mid">${card(g.top, 'data-a="pile"', picking || (mine && sel.size) ? 'ring' : '')}${g.pending.map(c => card(c)).join('')}</div>
@@ -147,6 +147,7 @@ app.addEventListener('pointerdown', e => {
 });
 app.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.el.isConnected) return void (drag = null);
   const [x, y] = point(e), dx = x - drag.start[0], dy = y - drag.start[1];
   if (!drag.moved && Math.hypot(dx, dy) < 10) return;
   if (!drag.moved) { drag.moved = true; drag.el.setPointerCapture(e.pointerId); }
@@ -155,9 +156,9 @@ app.addEventListener('pointermove', e => {
 function drop(e) {
   if (!drag || e.pointerId !== drag.id) return;
   const { el, moved } = drag;
-  if (!moved) return void (drag = null);
+  if (!moved || !el.isConnected) return void (drag = null);
   const centre = x => box(x).left + box(x).width / 2, mid = centre(el);
-  const others = [...app.querySelectorAll('[data-c]')].filter(x => x !== el);
+  const others = [...app.querySelectorAll('[data-c]')].filter(x => x.dataset.c !== el.dataset.c);
   order = others.map(x => +x.dataset.c);
   order.splice(others.filter(x => centre(x) < mid).length, 0, +el.dataset.c);
   drag = null; dragged = Date.now();
@@ -263,8 +264,9 @@ function animateMove(l, before, deck, open) {
     if (!mine) return fly('<div class="card back"></div>', from, seat, 350, 0);
     app.querySelectorAll('[data-c]').forEach(el => {
       if (before[el.dataset.c] || !from) return;
-      el.animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 240, delay: 300, easing: 'ease-out', fill: 'backwards' });
-      fly('<div class="card back"></div>', from, box(el), 300, 0);
+      // one smooth glide, face up: no flip, no bounce
+      el.animate([{ transform: move(from, box(el)), opacity: 0.5, zIndex: 9 }, { transform: 'none', opacity: 1, zIndex: 9 }],
+        { duration: 380, easing: 'cubic-bezier(.25,.8,.3,1)' });
     });
   }
 }
