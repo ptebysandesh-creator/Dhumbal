@@ -74,10 +74,12 @@ function show(g, p) {
   const line = g.scores.map(() => null);
   rows.forEach(r => line[r.player] = r.add);
   (g.history ||= []).push(line);
-  const left = alive.filter(i => g.scores[i] < OUT);
+  // the game ends as soon as anyone reaches 100; lowest total wins (ties share)
   let winners = null;
-  if (left.length === 1) winners = left;
-  if (!left.length) { const m = Math.min(...alive.map(i => g.scores[i])); winners = alive.filter(i => g.scores[i] === m); }
+  if (alive.some(i => g.scores[i] >= OUT)) {
+    const m = Math.min(...alive.map(i => g.scores[i]));
+    winners = alive.filter(i => g.scores[i] === m);
+  }
   g.result = { caller: p, success, rows, winners, history: g.history };
   g.turn = rows.find(r => r.points === low).player;
   g.phase = winners ? 'done' : 'over';

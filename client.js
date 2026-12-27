@@ -87,7 +87,7 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 14</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 15</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -97,7 +97,7 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v14`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v15`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const row = i => g?.result?.rows.find(w => w.player === i);
@@ -116,7 +116,7 @@ function render() {
   if (!g.result) scoresOpen = false;
   if (g.result && scoresOpen) {
     const x = g.result, n = i => esc(players[i].name);
-    app.innerHTML = `${top}<div class="c"><h2>Scores List</h2><p>${n(x.caller)}’s Jhyaap ${x.success ? 'won' : 'failed (+35)'}</p>
+    app.innerHTML = `${top}<div class="c"><h2>${x.winners ? 'Final Scores' : 'Scores List'}</h2><p>${n(x.caller)}’s Jhyaap ${x.success ? 'won' : 'failed (+35)'}</p>
       <div style="overflow-x:auto"><table class="score"><tr><th></th>${players.map(p => `<th>${esc(short(p.name))}</th>`).join('')}</tr>
       ${x.history.map((line, k) => `<tr><th>Round ${k + 1}</th>${line.map(v => `<td>${v ?? '-'}</td>`).join('')}</tr>`).join('')}
       <tr class="total"><th>Total</th>${players.map(p => `<td>${p.score}</td>`).join('')}</tr></table></div>
@@ -129,7 +129,7 @@ function render() {
   if (orderRound !== S.code + g.round) { orderRound = S.code + g.round; order = [...g.hand].sort((a, b) => a % 13 - b % 13 || a - b); }
   order = [...order.filter(c => g.hand.includes(c)), ...g.hand.filter(c => !order.includes(c))];
   const hand = order;
-  app.innerHTML = `<div class="game"><div>${top}</div><div class="seats">${seats}</div>
+  app.innerHTML = `<div class="game ${g.result ? 'done' : ''}"><div>${top}</div><div class="seats">${seats}</div>
     <div class="table"><div class="log"><h4>MOVES</h4>${S.log.slice(-2).map(l => `<div><b>${esc(short(l.who))}</b> ${esc(l.text)}</div>`).join('')}</div>
     <div class="mid">${card(g.top, 'data-a="pile"', picking || (mine && sel.size) ? 'ring' : '')}${g.pending.map(c => card(c)).join('')}</div>
     <div class="side"><button class="card back ${picking || (mine && sel.size) ? 'ring' : ''}" data-a="deck" aria-label="Deck"></button></div></div>
@@ -292,6 +292,7 @@ function reveal() {
   app.querySelectorAll('.pts').forEach((p, k) => p.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 450, delay: 500 + k * 150, fill: 'backwards' }));
   app.querySelector('.game h3')?.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.25)' }, { transform: 'none', opacity: 1 }], 600);
   play('deal'); setTimeout(confetti, 900);
+  if (S.game.result.winners) setTimeout(() => { if (S.game?.result) { scoresOpen = true; render(); } }, 3500); // game over: show final table
 }
 function update(n) {
   const ended = n.game?.result && S?.game && !S.game.result;

@@ -108,5 +108,12 @@ h2,h3{color:#FFF8E7}.game h3{border-color:#ffffff30}.table::after{color:#fff;opa
 .acts{display:flex;gap:4px}html.wide .bar .acts{grid-area:jh;justify-self:end;align-self:center}
 .seat{transition:transform .2s}.card{transition:transform .18s cubic-bezier(.3,1.5,.5,1)}
 .game h3{box-shadow:0 4px 14px #0008}
+/* roomier seats, larger revealed hands and score table */
+.seats{gap:16px}.seat{max-width:170px}
+.shown{--w:36px}.shown .card{margin-left:-8px}.shown .card b{font-size:13px;left:3px}.shown .card i{font-size:17px}.pts{font-size:15px}
+html.wide .seats{gap:12px}html.wide .shown{--w:32px}
+html.wide .game.done>div:first-child{display:none}html.wide .game.done .seats{grid-column:1/-1}
+.score{font-size:21px}.score th,.score td{padding:10px 24px}
+html.wide .score{font-size:18px}html.wide .score th,html.wide .score td{padding:6px 20px}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="/socket.io/socket.io.js"></script><script src="client.js"></script></body></html>
