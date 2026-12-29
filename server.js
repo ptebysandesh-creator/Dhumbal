@@ -16,7 +16,7 @@ function send(room) {
       code: room.code, me, token: s.token, host: room.host, log: room.log || [],
       players: room.seats.map((x, i) => ({ name: x.name, bot: x.bot, online: !!(x.bot || x.sid),
         cards: g ? g.hands[i].length : 0, score: g ? g.scores[i] : 0 })),
-      game: g && { turn: g.turn, phase: g.phase, round: g.round, top: g.pile[g.pile.length - 1],
+      game: g && { turn: g.turn, phase: g.phase, round: g.round, open: g.open,
         deck: g.deck.length, hand: g.hands[me], pending: g.pending, result: g.result }
     });
   });
@@ -36,7 +36,7 @@ function apply(room, p, a) {
   const g = room.game, who = room.seats[p]?.name;
   let text, sound;
   if (a.type === 'draw') {
-    const c = G.draw(g, p, a.from);
+    const c = G.draw(g, p, a.from, a.card);
     text = a.from === 'pile' ? `picked choice card ${name(c)}` : 'picked a card from the deck'; sound = 'pick';
   } else if (a.type === 'discard') { G.discard(g, p, a.ids); text = `threw ${g.pending.map(name).join(' ')}`; sound = 'throw'; }
   else if (a.type === 'show') { G.show(g, p); text = 'called Jhyaap!'; sound = 'jhyaap'; }

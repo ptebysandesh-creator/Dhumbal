@@ -27,9 +27,9 @@ function botAction(g, p, level = 'medium', rng = Math.random) {
     };
     return { type: 'discard', ids: groups(hand).sort((a, b) => score(a) - score(b))[0] };
   }
-  const top = g.pile[g.pile.length - 1];
-  const take = level === 'easy' ? rng() < 0.3
-    : rng() < 0.7 && (value(top) <= 3 || hand.some(c => rank(c) === rank(top)) || (level === 'hard' && groups([...hand, top]).some(x => x.length > 1 && x.includes(top))));
-  return { type: 'draw', from: take ? 'pile' : 'deck' };
+  // look at every card of the last throw, cheapest first
+  const wanted = [...g.open].sort((a, b) => value(a) - value(b)).find(c => level === 'easy' ? rng() < 0.2
+    : rng() < 0.7 && (value(c) <= 3 || hand.some(h => rank(h) === rank(c)) || (level === 'hard' && groups([...hand, c]).some(x => x.length > 1 && x.includes(c)))));
+  return wanted === undefined ? { type: 'draw', from: 'deck' } : { type: 'draw', from: 'pile', card: wanted };
 }
 module.exports = { botAction };

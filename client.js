@@ -89,7 +89,7 @@ function render() {
   if (!S) {
     const name = `<input id="name" placeholder="Your name" maxlength="14" value="${esc(myName)}">`;
     const tile = (icon, text, a) => `<button class="tile" data-a="${a}"><span>${icon}</span>${text}</button>`;
-    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 18</small>` + (screen === 'home'
+    app.innerHTML = `<div class="c"><h1>DHUMBAL</h1><small>Version 19</small>` + (screen === 'home'
       ? `<div class="menu">${tile('♠', 'Play Solo', 'go:solo')}${tile('♥', 'Private Room', 'go:private')}</div>${btn('Rules', 'info')}`
       : screen === 'solo'
       ? `<h2>Play Solo</h2>${name}<p><select id="bots">${[1,2,3,4,5].map(n => `<option value="${n}">${n} bot${n > 1 ? 's' : ''}</option>`).join('')}</select>
@@ -99,7 +99,7 @@ function render() {
     return;
   }
   const { game: g, players, me } = S, host = me === S.host;
-  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v18`;
+  const top = `${btn('✕', 'exit')}${btn(mute ? '🔇' : '🔊', 'mute')}${btn('i', 'info')} Room ${S.code} · v19`;
   // opponents in turn order; empty chairs fill the table
   const others = players.map((_, i) => (me + i) % players.length).slice(1);
   const row = i => g?.result?.rows.find(w => w.player === i);
@@ -133,12 +133,13 @@ function render() {
   const hand = order = [...new Set(order)]; // never show a card twice
   app.innerHTML = `<div class="game ${g.result ? 'done' : ''}"><div>${top}</div><div class="seats">${seats}</div>
     <div class="table"><div class="log"><h4>MOVES</h4>${S.log.slice(-2).map(l => `<div class="${l.id > seenLog ? 'new' : ''}"><b>${esc(short(l.who))}</b> ${esc(l.text)}</div>`).join('')}</div>
-    <div class="mid">${card(g.top, 'data-a="pile"', picking || (mine && sel.size) ? 'ring' : '')}${g.pending.map(c => card(c)).join('')}</div>
+    <div class="mid">${g.open.map(c => card(c, `data-a="pile" data-card="${c}"`, picking || (mine && sel.size) ? 'ring' : '')).join('')}${g.pending.map(c => card(c)).join('')}</div>
     <div class="side"><button class="card back ${picking || (mine && sel.size) ? 'ring' : ''}" data-a="deck" aria-label="Deck"></button></div></div>
     <h3 class="c">${g.result ? esc(short(players[g.result.caller].name)) + (g.result.success ? ': Jhyaap!' : ': Jhyaap failed') + (g.result.winners ? ' · Winner: ' + g.result.winners.map(i => esc(short(players[i].name))).join(', ') : '') : mine ? 'Your turn' : esc(short(players[g.turn].name)) + '’s turn'}</h3>
     <div class="hand">${hand.map(c => card(c, `data-c="${c}"`)).join('')}</div>
     <div class="bar"><span><span class="av a${me}">${initial(players[me].name)}</span> ${esc(players[me].name)}<br>Hand value ${points}</span>${g.result ? `<div class="acts">${btn('Scores', 'scores')}${host ? btn(g.result.winners ? 'Lobby' : 'Next round', 'next', 'jh') : ''}</div>` : btn('Jhyaap', 'show', 'jh ' + (mine && !picking && points <= 5 ? '' : 'dim'))}</div></div>`;
   seenLog = S.log.at(-1)?.id || 0;
+  app.querySelectorAll('.mid .card:not([data-a])').forEach(el => el.style.opacity = 0.6);
   app.querySelector('.hand')?.classList.toggle('my-turn', mine);
   keepAwake();
   if (row(me)) app.querySelector('.bar>span').insertAdjacentHTML('beforeend', ` · <b>+${row(me).add}</b>`);
@@ -195,7 +196,7 @@ app.onclick = e => {
       if (!ready()) return;
       io_.emit('act', { type: 'discard', ids: [...sel] });
     } else if (!ready()) return;
-    return void io_.emit('act', { type: 'draw', from: a });
+    return void io_.emit('act', { type: 'draw', from: a, card: a === 'pile' ? +b.dataset.card : undefined });
   }
   if (a === 'show') {
     const ok = mineNow && S.game.phase === 'discard' && S.game.hand.reduce((t, c) => t + Math.min(c % 13 + 1, 10), 0) <= 5;
@@ -255,6 +256,7 @@ function valid(cs) {
   const run = a => a.sort((x, y) => x - y).every((x, i) => !i || x === a[i - 1] + 1);
   return cs.length === 1 || new Set(r).size === 1 || (cs.length > 2 && suits.size === 1 && (run([...r]) || run(r.map(x => x || 13))));
 }
+let openRects = {};
 function animateMove(l, before, deck, open) {
   const mine = l.who === S.players[S.me].name;
   const seat = rect(`[data-n="${CSS.escape(l.who)}"]`);
@@ -269,8 +271,9 @@ function animateMove(l, before, deck, open) {
     if (!mine) return fly('<div class="card back"></div>', from, seat, 350, 0);
     app.querySelectorAll('[data-c]').forEach(el => {
       if (before[el.dataset.c] || !from) return;
+      const start = l.text.includes('deck') ? from : openRects[el.dataset.c] || from;
       // one smooth glide, face up: no flip, no bounce
-      el.animate([{ transform: move(from, box(el)), opacity: 0.5, zIndex: 9 }, { transform: 'none', opacity: 1, zIndex: 9 }],
+      el.animate([{ transform: move(start, box(el)), opacity: 0.5, zIndex: 9 }, { transform: 'none', opacity: 1, zIndex: 9 }],
         { duration: 380, easing: 'cubic-bezier(.25,.8,.3,1)' });
     });
   }
@@ -307,6 +310,8 @@ function update(n) {
   const before = {};
   app.querySelectorAll('[data-c]').forEach(el => before[el.dataset.c] = box(el));
   const deck = rect('[data-a="deck"]'), open = rect('[data-a="pile"]');
+  openRects = {};
+  app.querySelectorAll('[data-card]').forEach(el => openRects[el.dataset.card] = box(el));
   if (fresh) play(l.sound);
   lastLog = l?.id;
   const newRound = n.game && !n.game.result && S?.game?.round !== n.game.round && S;

@@ -19,7 +19,7 @@ function shuffle(a, rng) {
 function startRound(g) {
   g.deck = shuffle([...Array(52).keys()], g.rng);
   g.hands = g.scores.map(s => s < OUT ? g.deck.splice(0, 5) : []);
-  g.pile = [g.deck.pop()];
+  g.pile = [g.deck.pop()]; g.open = [...g.pile];
   g.phase = 'discard'; g.pending = []; g.result = null; g.round++;
   if (g.scores[g.turn] >= OUT) advance(g);
 }
@@ -35,16 +35,19 @@ function advance(g) {
 function check(g, p, phase) {
   if (g.phase !== phase || g.turn !== p) throw new Error('Not allowed right now');
 }
-function draw(g, p, from) {
+function draw(g, p, from, card) {
   check(g, p, 'draw');
   let c;
-  if (from === 'pile') c = g.pile.pop();
-  else {
-    if (!g.deck.length) g.deck = shuffle(g.pile.splice(0, g.pile.length - 1), g.rng);
+  if (from === 'pile') {
+    c = card ?? g.open.at(-1);
+    if (!g.open.includes(c)) throw new Error('You can only pick from the last thrown cards');
+    g.pile.splice(g.pile.lastIndexOf(c), 1);
+  } else {
+    if (!g.deck.length) g.deck = shuffle(g.pile.splice(0, g.pile.length - g.open.length || g.pile.length - 1), g.rng);
     c = g.deck.pop();
   }
   g.hands[p].push(c);
-  g.pile.push(...g.pending); g.pending = [];
+  g.pile.push(...g.pending); g.open = g.pending; g.pending = [];
   advance(g);
   return c;
 }
